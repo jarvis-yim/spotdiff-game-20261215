@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinlight — Spot the Difference</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 100 100'%3E%3Ccircle cx='35' cy='50' r='26' fill='%23ffd166'/%3E%3Ccircle cx='68' cy='50' r='26' fill='%232ee6a8' fill-opacity='0.75'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #f4f1ff;
+    --dim: #b9b3d9;
+    --panel: #221d42;
+    --panel2: #2e2760;
+    --accent: #ffd166;
+    --good: #2ee6a8;
+    --bad: #ff6b81;
+    --line: #4a4186;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3a2f7a 0%, #191335 55%, #100c26 100%);
+    color: var(--ink);
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 14px 14px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  header {
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .brand .twin { color: var(--accent); }
+  .brand small {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 2.4px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .chip {
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 5px 14px 7px;
+    min-width: 104px;
+    text-align: center;
+  }
+  .chip .label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .chip .value {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.12;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip.wide { min-width: 196px; flex: 1; }
+  .chip.wide .value { font-size: 21px; padding-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #hudTime.low { color: var(--bad); }
+  #hudLives { color: var(--bad); letter-spacing: 2px; }
+  #hudStreak { color: var(--accent); }
+  main {
+    width: 100%;
+    max-width: 1280px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  figure {
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    padding: 8px 8px 6px;
+    position: relative;
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 1px 6px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  figcaption .scene-name { color: var(--accent); letter-spacing: 0.6px; text-transform: none; font-size: 15px; }
+  canvas.scene {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    cursor: crosshair;
+    background: #2b3a67;
+  }
+  figure.shake { animation: shake 0.32s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-7px); }
+    55% { transform: translateX(6px); }
+    80% { transform: translateX(-3px); }
+  }
+  #message {
+    width: 100%;
+    max-width: 1280px;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    font-weight: 700;
+    text-align: center;
+    padding-top: 8px;
+  }
+  #message.good { color: var(--good); }
+  #message.bad { color: var(--bad); }
+  #controls {
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  button {
+    font: inherit;
+    font-size: 17px;
+    font-weight: 750;
+    color: var(--ink);
+    background: var(--panel2);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    padding: 9px 22px;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover { background: #3a3275; border-color: #6a5fc0; }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.42; cursor: default; transform: none; }
+  button.primary {
+    background: linear-gradient(180deg, #ffd166, #f2a541);
+    color: #3a2405;
+    border-color: #ffe1a1;
+    font-size: 20px;
+    padding: 12px 38px;
+  }
+  button.primary:hover { background: linear-gradient(180deg, #ffe1a1, #ffb84d); }
+  button.selected { border-color: var(--accent); color: var(--accent); background: #3a2f5e; }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 9, 32, 0.72);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 18px;
+  }
+  .overlay[hidden] { display: none; }
+  .card {
+    background: linear-gradient(180deg, #2e2760, #201a47);
+    border: 2px solid var(--line);
+    border-radius: 26px;
+    padding: 30px 40px 28px;
+    max-width: 640px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+    max-height: 94vh;
+    overflow-y: auto;
+  }
+  .card h1 {
+    font-size: 54px;
+    font-weight: 850;
+    letter-spacing: 0.5px;
+    line-height: 1.05;
+  }
+  .card h1 .twin { color: var(--accent); }
+  .card h2 { font-size: 38px; font-weight: 850; }
+  .card .tag {
+    color: var(--dim);
+    font-size: 17.5px;
+    margin: 10px 0 4px;
+    line-height: 1.45;
+  }
+  .card .row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 16px 0 4px;
+  }
+  .card .seedline { color: var(--dim); font-size: 14px; margin-top: 14px; }
+  .card .seedline b { color: var(--accent); }
+  .howto {
+    text-align: left;
+    font-size: 16.5px;
+    line-height: 1.55;
+    margin: 14px auto 4px;
+    max-width: 500px;
+    color: #e6e1ff;
+  }
+  .howto li { margin: 7px 0 7px 20px; }
+  .howto b { color: var(--accent); }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 18px 0 6px;
+  }
+  .stats .stat {
+    background: rgba(16, 12, 38, 0.55);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    padding: 10px 6px 12px;
+  }
+  .stats .stat .label {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.8px;
+    color: var(--dim); text-transform: uppercase;
+  }
+  .stats .stat .value { font-size: 30px; font-weight: 850; font-variant-numeric: tabular-nums; }
+  .grade {
+    font-size: 92px;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 6px 34px rgba(255, 209, 102, 0.45);
+    margin: 6px 0 0;
+  }
+  #banner {
+    position: fixed;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%) scale(0.92);
+    background: rgba(24, 19, 54, 0.94);
+    border: 2px solid var(--accent);
+    border-radius: 22px;
+    padding: 20px 44px;
+    text-align: center;
+    z-index: 15;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #banner .big { font-size: 40px; font-weight: 850; color: var(--accent); }
+  #banner .small { font-size: 18px; color: var(--ink); margin-top: 4px; font-weight: 650; }
+  footer {
+    color: var(--dim);
+    font-size: 13.5px;
+    padding-top: 10px;
+    text-align: center;
+  }
+  footer b { color: #d9d3ff; }
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; }
+    .brand { font-size: 24px; }
+    .chip { min-width: 84px; padding: 4px 9px 6px; }
+    .chip .value { font-size: 21px; }
+    .chip.wide { min-width: 150px; }
+    .card { padding: 22px 20px; }
+    .card h1 { font-size: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    figure.shake { animation: none; }
+    button, #banner { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="twin">Twin</span>light<small>Spot the difference</small></div>
+  <div class="chip wide"><div class="label">Scene</div><div class="value" id="hudScene">—</div></div>
+  <div class="chip"><div class="label">Score</div><div class="value" id="hudScore">0</div></div>
+  <div class="chip"><div class="label">Found</div><div class="value" id="hudFound">0/0</div></div>
+  <div class="chip"><div class="label">Time</div><div class="value" id="hudTime">0:00</div></div>
+  <div class="chip"><div class="label">Lives</div><div class="value" id="hudLives">♥♥♥</div></div>
+  <div class="chip"><div class="label">Streak</div><div class="value" id="hudStreak">×0</div></div>
+</header>
+
+<main>
+  <figure id="figLeft">
+    <figcaption><span>Original</span><span class="scene-name" id="nameLeft"></span></figcaption>
+    <canvas class="scene" id="canvasLeft" width="760" height="560" aria-label="Original scene. Click a difference."></canvas>
+  </figure>
+  <figure id="figRight">
+    <figcaption><span>The Twin</span><span class="scene-name" id="nameRight"></span></figcaption>
+    <canvas class="scene" id="canvasRight" width="760" height="560" aria-label="Twin scene. Click a difference."></canvas>
+  </figure>
+</main>
+
+<div id="message" role="status" aria-live="polite"></div>
+
+<div id="controls">
+  <button id="btnHint" type="button">💡 Hint <span id="hintCount"></span></button>
+  <button id="btnPause" type="button">⏸ Pause</button>
+  <button id="btnHelp" type="button">? How to play</button>
+  <button id="btnMute" type="button">🔊 Sound</button>
+  <button id="btnRestart" type="button">↻ New game</button>
+</div>
+
+<footer>
+  Click either picture where they differ · <b>Arrows + Enter</b> aim by keyboard ·
+  <b>H</b> help · <b>P</b> pause · <b>M</b> mute · wrong clicks cost a life and points
+</footer>
+
+<div id="banner"><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div>
+
+<div class="overlay" id="overlayTitle">
+  <div class="card">
+    <h1><span class="twin">Twin</span>light</h1>
+    <p class="tag">Two pictures, almost identical. Six scenes, one sharp eye.<br>
+    Find every difference before the light runs out.</p>
+    <div class="row" id="difficultyRow" role="group" aria-label="Difficulty">
+      <button type="button" data-difficulty="casual">Casual</button>
+      <button type="button" data-difficulty="classic">Classic</button>
+      <button type="button" data-difficulty="expert">Expert</button>
+    </div>
+    <div class="row">
+      <button class="primary" id="btnStart" type="button">▶ Start the hunt</button>
+    </div>
+    <div class="row">
+      <button id="btnDaily" type="button">📅 Daily seed</button>
+      <button id="btnRandom" type="button">🎲 Random seed</button>
+      <button id="btnHelpTitle" type="button">? How to play</button>
+    </div>
+    <p class="seedline">Seed <b id="seedLabel"></b> — share it in the address bar as <b>?seed=…</b> to play the same scenes.</p>
+  </div>
+</div>
+
+<div class="overlay" id="overlayHelp" hidden>
+  <div class="card">
+    <h2>How to play</h2>
+    <ul class="howto">
+      <li>The <b>Twin</b> picture hides a handful of differences: things change colour, vanish, appear, grow, turn around, move, or change pattern.</li>
+      <li><b>Click or tap</b> either picture on a difference to ring it on both. Finds score <b>100+</b>, more while your <b>streak</b> lasts.</li>
+      <li>A wrong click costs a <b>life</b>, points, and your streak. Lose all lives — or run out of <b>time</b> — and the scene ends.</li>
+      <li><b>Hints</b> pulse around a hidden difference but cost points. Clear a scene for a <b>time bonus</b>, plus <b>250</b> for a flawless scene.</li>
+      <li>Six scenes per run, each with more differences and less time. Keyboard: <b>arrows</b> aim, <b>Enter</b> guesses, <b>P</b> pause, <b>H</b> help, <b>M</b> mute.</li>
+    </ul>
+    <div class="row"><button class="primary" id="btnHelpClose" type="button">Got it</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayPause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <p class="tag">The twins are holding still for you.</p>
+    <div class="row">
+      <button class="primary" id="btnResume" type="button">▶ Resume</button>
+      <button id="btnQuitTitle" type="button">Back to title</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayResults" hidden>
+  <div class="card">
+    <h2 id="resultsTitle">Run complete</h2>
+    <div class="grade" id="resultsGrade">S</div>
+    <p class="tag" id="resultsTag"></p>
+    <div class="stats">
+      <div class="stat"><div class="label">Score</div><div class="value" id="resScore">0</div></div>
+      <div class="stat"><div class="label">Scenes</div><div class="value" id="resScenes">0/6</div></div>
+      <div class="stat"><div class="label">Accuracy</div><div class="value" id="resAccuracy">0%</div></div>
+      <div class="stat"><div class="label">Found</div><div class="value" id="resFound">0</div></div>
+      <div class="stat"><div class="label">Best streak</div><div class="value" id="resStreak">0</div></div>
+      <div class="stat"><div class="label">Hints used</div><div class="value" id="resHints">0</div></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="btnAgain" type="button">▶ Play again</button>
+      <button id="btnResultsTitle" type="button">Title</button>
+    </div>
+    <p class="seedline">Seed <b id="resultsSeed"></b></p>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
